@@ -88,7 +88,8 @@ src_configure() {
 		$(use_enable applet applets) \
 		$(use_enable applet applets-in-process) \
 		$(use_enable test tests) \
-		$(use_enable wayland)
+		$(use_enable wayland) \
+		$(use_enable ddcutil)
 }
 
 src_test() {

@@ -43,6 +43,36 @@ if [ -n "$VIBER_EMOJI_FIX" ] && [ -r /usr/share/viber/viber-emoji-fontconf.conf 
 	export FONTCONFIG_FILE
 fi
 
+# Трей-иконка: Qt создаёт SNI-предмет один раз при старте окна и повторно
+# регистрируется только если СМЕНИЛСЯ владелец org.kde.StatusNotifierWatcher.
+# На старте сессии панель поднимается дольше Viber: имя watcher'а уже занято,
+# но объект ещё не отвечает -> RegisterStatusNotifierItem падает, и иконки не
+# будет до перезапуска приложения (наблюдалось 2026-12-02: Viber прожил 5 ч
+# без иконки, после ручного перезапуска — появилась). Поэтому ждём, пока
+# watcher реально ответит на вызов, и только потом запускаем Viber.
+wait_for_tray() {
+	[ -n "$VIBER_NO_TRAY_WAIT" ] && return 0
+	command -v gdbus >/dev/null 2>&1 || return 0
+	# панели/трея нет — ждать нечего
+	pgrep -u "$(id -u)" -f 'mate-panel|notification-area-applet' >/dev/null 2>&1 || return 0
+	i=0
+	while [ "$i" -lt "${VIBER_TRAY_WAIT:-30}" ]; do
+		if gdbus call --session --timeout 1 \
+			--dest org.kde.StatusNotifierWatcher \
+			--object-path /StatusNotifierWatcher \
+			--method org.freedesktop.DBus.Properties.Get \
+			org.kde.StatusNotifierWatcher RegisteredStatusNotifierItems \
+			>/dev/null 2>&1; then
+			return 0
+		fi
+		i=$((i + 1))
+		sleep 1
+	done
+	echo "viber: StatusNotifierWatcher не отвечает ${VIBER_TRAY_WAIT:-30}s — иконка в трее может не появиться" >&2
+	return 0
+}
+wait_for_tray
+
 # Трей-патч (USE=tray-toggle) правит QML-текст, но Viber носит рядом
 # AOT-скомпилированные единицы того же QML (QmlCacheGeneratedCode в бинаре),
 # и Qt грузит ИХ, игнорируя текст. QML_DISABLE_DISK_CACHE=1 отключает

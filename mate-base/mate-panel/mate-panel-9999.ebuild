@@ -31,6 +31,15 @@ inherit mate
 EGIT_REPO_URI="https://github.com/KosmiK2001/mate-panel.git"
 EGIT_BRANCH="pr/tray-overflow"
 
+# Русские строки notification-area (апплет лотка и его диалог настроек).
+# В upstream переводы идут через Transifex/Weblate, поэтому в PR их не кладём —
+# правка po/ru.po там была бы отклонена. Патч накладывается на дерево после
+# git-r3 checkout и содержит только po/ru.po: 20 msgid, которых в репозитории
+# нет вообще (русский интерфейс до этого держался на вручную собранном .mo,
+# который любая пересборка затирает).
+# Когда PR вольют и строки уйдут в Transifex — удалить строку ниже и файл.
+PATCHES=( "${FILESDIR}"/${PN}-9999-ru-notification-area.patch )
+
 DESCRIPTION="The MATE panel"
 LICENSE="FDL-1.1+ GPL-2+ LGPL-2+"
 SLOT="0"

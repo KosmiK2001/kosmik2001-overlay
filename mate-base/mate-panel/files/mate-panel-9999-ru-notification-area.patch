@@ -1,0 +1,88 @@
+diff --git a/po/ru.po b/po/ru.po
+index b8a4a676..447ce084 100644
+--- a/po/ru.po
++++ b/po/ru.po
+@@ -3501,3 +3501,83 @@ msgstr "Демонстрационный апплет DBus"
+ #: libmate-panel-applet/org.mate.panel.TestApplet.mate-panel-applet.desktop.in:10
+ msgid "A simple applet for testing the MATE panel"
+ msgstr "Простой апплет для проверки панели MATE"
++
++#: applets/notification_area/main.c:417
++#, c-format
++msgid "%s (system tray)"
++msgstr "%s (системный лоток)"
++
++#: applets/notification_area/main.c:443 applets/notification_area/main.c:613
++msgid "Shown on the panel"
++msgstr "Показан на панели"
++
++#: applets/notification_area/main.c:444 applets/notification_area/main.c:614
++msgid "In the overflow popup"
++msgstr "В меню переполнения"
++
++#: applets/notification_area/main.c:445 applets/notification_area/main.c:615
++msgid "Hidden completely"
++msgstr "Скрыт полностью"
++
++#: applets/notification_area/main.c:498
++msgid "Forget this setting"
++msgstr "Забыть эту настройку"
++
++#: applets/notification_area/main.c:597
++#, c-format
++msgid "%s (not running)"
++msgstr "%s (не запущено)"
++
++#: applets/notification_area/na-grid.c:1721
++#: applets/notification_area/na-grid.c:1770
++#: applets/notification_area/na-grid.c:1999
++#: applets/notification_area/na-grid.c:2001
++msgid "Show hidden tray icons"
++msgstr "Показать скрытые значки лотка"
++
++#: applets/notification_area/na-overflow.c:838
++msgid "Tray Icons"
++msgstr "Значки лотка"
++
++#: applets/notification_area/notification-area-preferences-dialog.ui:158
++msgid "Hide the popup after the pointer leaves:"
++msgstr "Скрывать меню после ухода указателя:"
++
++#: applets/notification_area/notification-area-preferences-dialog.ui:186
++msgid "ms (0 = never)"
++msgstr "мс (0 = никогда)"
++
++#: applets/notification_area/notification-area-preferences-dialog.ui:266
++msgid "Icons"
++msgstr "Значки"
++
++#: applets/notification_area/org.mate.panel.applet.notification-area.gschema.xml.in:10
++msgid "Icons in the overflow menu"
++msgstr "Значки в меню переполнения"
++
++#: applets/notification_area/org.mate.panel.applet.notification-area.gschema.xml.in:15
++msgid "Hidden icons"
++msgstr "Скрытые значки"
++
++#: applets/notification_area/org.mate.panel.applet.notification-area.gschema.xml.in:21
++msgid "Hide the overflow popup after"
++msgstr "Скрывать меню переполнения через"
++
++#: applets/notification_area/notification-area-preferences-dialog.ui:218
++msgid ""
++"Choices apply immediately.\n"
++"\n"
++"The arrow button on the panel appears only while at least one icon is set to "
++"\"In the overflow popup\", and it opens with those icons inside. An icon set "
++"to \"Hidden completely\" is not shown anywhere; it stays listed here so you "
++"can move it back.\n"
++"\n"
++"An application that is not running keeps its setting; it is listed with a "
++"cross on the right, which deletes the setting."
++msgstr "Изменения применяются сразу.\n\nКнопка со стрелкой на панели "
++"появляется только тогда, когда хотя бы один значок выбран как «В "
++"меню переполнения»; при нажатии меню открывается с этими значками. "
++"Значок, выбранный как «Скрыт полностью», не показывается нигде и "
++"остаётся в этом списке, чтобы его можно было вернуть.\n\nПриложение, "
++"которое не запущено, сохраняет свою настройку: оно показано в списке "
++"с крестиком справа, который удаляет настройку."

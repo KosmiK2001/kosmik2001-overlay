@@ -69,6 +69,7 @@ RDEPEND="${COMMON_DEPEND}
 # have yet, so the qt-6.12 and interop-source-path patches do not apply here.
 PATCHES=(
 	"${FILESDIR}/${P}-same-as-torrent.patch"
+	"${FILESDIR}/${P}-ustring-char-count.patch"
 )
 
 src_prepare() {

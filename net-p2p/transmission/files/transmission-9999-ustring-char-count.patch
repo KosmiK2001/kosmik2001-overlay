@@ -1,0 +1,26 @@
+diff --git a/gtk/DetailsDialog.cc b/gtk/DetailsDialog.cc
+index fa4c63dd6..7eedb1fc1 100644
+--- a/gtk/DetailsDialog.cc
++++ b/gtk/DetailsDialog.cc
+@@ -698,7 +698,7 @@ void DetailsDialog::Impl::refreshInfo(std::vector<tr_torrent*> const& torrents)
+             torrents,
+             [&baseline](auto const* torrent) { return baseline == tr_torrentGetDownloadDir(torrent); });
+ 
+-        str = is_uniform ? Glib::ustring{ baseline.data(), baseline.size() } : mixed;
++        str = is_uniform ? Glib::ustring{ std::string{ baseline.data(), baseline.size() } } : mixed;
+     }
+ 
+     destination_lb_->set_text(str);
+diff --git a/gtk/Utils.cc b/gtk/Utils.cc
+index 41f713698..63d20b80e 100644
+--- a/gtk/Utils.cc
++++ b/gtk/Utils.cc
+@@ -628,7 +628,7 @@ void gtr_open_file(std::string_view const base, std::string_view const relative_
+ 
+ void gtr_open_file(std::string_view const filename)
+ {
+-    auto const filename_ustr = Glib::ustring{ filename.data(), filename.size() };
++    auto const filename_ustr = Glib::ustring{ std::string{ filename.data(), filename.size() } };
+     gtr_open_uri(Glib::filename_to_uri(filename_ustr).raw());
+ }
+ 

@@ -1,0 +1,191 @@
+diff --git a/gtk/Application.cc b/gtk/Application.cc
+index 02216ffc3..9a0a1392c 100644
+--- a/gtk/Application.cc
++++ b/gtk/Application.cc
+@@ -30,6 +30,7 @@
+ #include <libtransmission/transmission.h>
+ #include <libtransmission/api-compat.h>
+ #include <libtransmission/crypto-utils.h> // tr_base64_decode()
++#include <libtransmission/file.h> // tr_sys_path_exists()
+ #include <libtransmission/log.h>
+ #include <libtransmission/quark.h>
+ #include <libtransmission/rpcimpl.h>
+@@ -1745,14 +1746,26 @@ bool Application::Impl::add_wire_metainfo(std::string_view const metainfo)
+         return core_->add_from_url(std::string{ metainfo });
+     }
+ 
+-    auto const contents = tr::interop::decode_metainfo_torrent(metainfo);
+-    if (!contents)
++    auto const decoded = tr::interop::decode_metainfo(metainfo);
++    if (!decoded)
+     {
+         return false;
+     }
+ 
+     auto* const ctor = tr_ctorNew(core_->get_session());
+-    if (!tr_ctorSetMetainfo(ctor, std::data(*contents), std::size(*contents), nullptr))
++
++    // A sender that named the file it read keeps that name here, so the add dialog can
++    // show it and the "same folder as the .torrent file" preference has a folder to use.
++    // The file may be gone by now, and older senders never named it: then the contents
++    // are all we have, exactly as before.
++    if (decoded->source && tr_sys_path_exists(*decoded->source) &&
++        tr_ctorSetMetainfoFromFile(ctor, decoded->source->c_str(), nullptr))
++    {
++        core_->add_ctor(ctor);
++        return true;
++    }
++
++    if (!tr_ctorSetMetainfo(ctor, std::data(decoded->contents), std::size(decoded->contents), nullptr))
+     {
+         tr_ctorFree(ctor);
+         return false;
+diff --git a/libtransmission-app/interop.cc b/libtransmission-app/interop.cc
+index 0dec1f9af..5a77394f5 100644
+--- a/libtransmission-app/interop.cc
++++ b/libtransmission-app/interop.cc
+@@ -99,6 +99,10 @@ namespace
+ 
+     return filename;
+ }
++
++// Marks a wire form that carries the path the contents were read from. Both parts are
++// base64, whose alphabet has no ':', so version, path and contents split unambiguously.
++constexpr std::string_view MetainfoPrefix = "tr-metainfo-v1:"sv;
+ } // namespace
+ 
+ std::optional<std::string> encode_metainfo_arg(std::string_view const arg)
+@@ -108,9 +112,16 @@ std::optional<std::string> encode_metainfo_arg(std::string_view const arg)
+         return std::string{ arg };
+     }
+ 
+-    if (auto contents = std::vector<char>{}; tr_file_read(local_filename(arg), contents))
++    auto const filename = local_filename(arg);
++
++    if (auto contents = std::vector<char>{}; tr_file_read(filename, contents))
+     {
+-        return tr_base64_encode({ std::data(contents), std::size(contents) });
++        auto const source = tr_sys_path_resolve(filename);
++        auto encoded = std::string{ MetainfoPrefix };
++        encoded += tr_base64_encode(std::empty(source) ? std::string_view{ filename } : std::string_view{ source });
++        encoded += ':';
++        encoded += tr_base64_encode({ std::data(contents), std::size(contents) });
++        return encoded;
+     }
+ 
+     return {};
+@@ -136,8 +147,35 @@ std::vector<std::string> encode_metainfo_args(std::vector<std::string> const& ar
+     return metainfos;
+ }
+ 
+-std::optional<std::string> decode_metainfo_torrent(std::string_view const metainfo)
++namespace
++{
++[[nodiscard]] std::optional<decoded_metainfo> decode_versioned_metainfo(std::string_view const metainfo)
++{
++    auto const rest = metainfo.substr(std::size(MetainfoPrefix));
++    auto const sep = rest.find(':');
++    if (sep == std::string_view::npos)
++    {
++        return {};
++    }
++
++    auto contents = tr_base64_decode(rest.substr(sep + 1U));
++    if (std::empty(contents) || !tr_torrent_metainfo{}.parse_benc(contents))
++    {
++        return {};
++    }
++
++    return decoded_metainfo{ std::move(contents), tr_base64_decode(rest.substr(0U, sep)) };
++}
++} // namespace
++
++std::optional<decoded_metainfo> decode_metainfo(std::string_view const metainfo)
+ {
++    if (tr_strv_starts_with(metainfo, MetainfoPrefix))
++    {
++        return decode_versioned_metainfo(metainfo);
++    }
++
++    // Senders that predate the path-carrying form wrote the contents alone.
+     // Decoding alone proves nothing. base64's alphabet includes '/', so a path decodes to
+     // bytes as readily as a torrent does. Only parsing tells them apart.
+     auto contents = tr_base64_decode(metainfo);
+@@ -146,7 +184,7 @@ std::optional<std::string> decode_metainfo_torrent(std::string_view const metain
+         return {};
+     }
+ 
+-    return contents;
++    return decoded_metainfo{ std::move(contents), std::nullopt };
+ }
+ 
+ } // namespace tr::interop
+diff --git a/libtransmission-app/interop.h b/libtransmission-app/interop.h
+index 003b03375..d2ba59846 100644
+--- a/libtransmission-app/interop.h
++++ b/libtransmission-app/interop.h
+@@ -157,16 +157,26 @@ template<typename CallToken, typename CallPlain>
+ [[nodiscard]] std::vector<std::string> encode_metainfo_args(std::vector<std::string> const& args);
+ 
+ // Converts `arg` to a wire form.
+-// Filenames and file:// URIs load the .torrent file and convert to base64.
++// Filenames and file:// URIs load the .torrent file and convert to base64, keeping
++// the path they were read from so the receiver can still name the file.
+ // torrent URLs and magnet links are passed through as-is.
+ // Returns empty when the argument is none of the above.
+ [[nodiscard]] std::optional<std::string> encode_metainfo_arg(std::string_view arg);
+ 
++// What a wire form decodes to: the .torrent contents, and the path the sender read
++// them from when it knew one. `source` is empty for links and for senders that predate
++// the path-carrying form.
++struct decoded_metainfo
++{
++    std::string contents;
++    std::optional<std::string> source;
++};
++
+ // Reads back the wire form encode_metainfo_arg() writes, so we decide what counts as a
+ // torrent here rather than once per client.
+-// Returns the .torrent contents `metainfo` carries, or nothing when it carries none:
+-// it is a link, it is not base64, or what it decodes to is not a torrent.
++// Returns nothing when `metainfo` carries no torrent: it is a link, it is not base64,
++// or what it decodes to is not a torrent.
+ // Ask is_metainfo_link() first. A link is the other form, not a malformed torrent.
+-[[nodiscard]] std::optional<std::string> decode_metainfo_torrent(std::string_view metainfo);
++[[nodiscard]] std::optional<decoded_metainfo> decode_metainfo(std::string_view metainfo);
+ 
+ } // namespace tr::interop
+diff --git a/qt/AddData.cc b/qt/AddData.cc
+index 180aef50d..361529239 100644
+--- a/qt/AddData.cc
++++ b/qt/AddData.cc
+@@ -99,15 +99,26 @@ std::optional<AddData> AddData::fromWireMetainfo(std::string_view const metainfo
+         return create(Utils::toQString(metainfo));
+     }
+ 
+-    auto const contents = tr::interop::decode_metainfo_torrent(metainfo);
+-    if (!contents)
++    auto const decoded = tr::interop::decode_metainfo(metainfo);
++    if (!decoded)
+     {
+         return {};
+     }
+ 
+     auto ret = AddData{};
++
++    // Adding by filename lets the add dialog show the file it came from, the same way
++    // dropping that file on the window does. The file may have gone since the sender
++    // read it, and older senders never named it: then the contents are all we have.
++    if (decoded->source && QFile::exists(Utils::toQString(*decoded->source)))
++    {
++        ret.type = FILENAME;
++        ret.filename = Utils::toQString(*decoded->source);
++        return ret;
++    }
++
+     ret.type = METAINFO;
+-    ret.metainfo = QByteArray{ std::data(*contents), static_cast<int>(std::size(*contents)) };
++    ret.metainfo = QByteArray{ std::data(decoded->contents), static_cast<int>(std::size(decoded->contents)) };
+     return ret;
+ }
+ 

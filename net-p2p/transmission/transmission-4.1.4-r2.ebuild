@@ -67,6 +67,7 @@ RDEPEND="${COMMON_DEPEND}
 PATCHES=(
 	"${FILESDIR}/${P}-qt-6.12.patch"
 	"${FILESDIR}/${P}-same-as-torrent.patch"
+	"${FILESDIR}/${P}-interop-source-path.patch"
 )
 
 src_prepare() {

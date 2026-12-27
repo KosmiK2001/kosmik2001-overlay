@@ -132,8 +132,12 @@ src_prepare() {
 src_install() {
 	insinto /opt/viber
 	doins -r opt/viber/.
-	# doins теряет бит +x
-	fperms 0755 /opt/viber/Viber /opt/viber/libexec/QtWebEngineProcess
+	# doins -r теряет бит +x: восстанавливаем по исходным правам deb
+	# (Viber, QtWebEngineProcess, а с 29.7.0.15 ещё sentry-crash — иначе
+	# "Failed to exec sentry-crash: Permission denied")
+	while IFS= read -r f; do
+		fperms 0755 "/${f}"
+	done < <(find opt/viber -type f -perm /111)
 
 	# маркер для обёртки: включаем QML_DISABLE_DISK_CACHE только когда
 	# трей-патч реально в бинаре (иначе Qt грузит AOT-версию QML и патч мёртв)

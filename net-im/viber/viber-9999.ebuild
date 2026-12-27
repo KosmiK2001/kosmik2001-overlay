@@ -23,7 +23,7 @@ IUSE="+tray-toggle +notif-ignore"
 PROPERTIES="live"
 RESTRICT="bindist mirror strip"
 
-# RDEPEND снят с viber-27.3.0.2 (readelf со всех 160 ELF deb-пакета). Viber
+# RDEPEND снят с viber-29.7.0.15 (readelf со всех 160 ELF deb-пакета). Viber
 # бандлит весь свой Qt6 в /opt/viber/lib (RUNPATH $ORIGIN:$ORIGIN/lib), так что
 # системный Qt не нужен. ВНИМАНИЕ: live-бинарь может сменить набор внешних
 # NEEDED — Portage об этом не узнает сам; при странностях запуска
@@ -48,10 +48,12 @@ RDEPEND="
 	dev-libs/openssl:=
 	dev-libs/wayland
 	media-libs/alsa-lib
+	media-libs/dav1d
 	media-libs/fontconfig:1.0
 	media-libs/freetype:2
 	media-libs/jbigkit:=
 	media-libs/libjpeg-turbo:=
+	media-libs/libpng
 	media-libs/libpulse
 	media-libs/libva:=
 	media-libs/libvorbis
@@ -73,6 +75,8 @@ RDEPEND="
 	x11-libs/libSM
 	x11-libs/libX11
 	x11-libs/libXext
+	x11-libs/libXcomposite
+	x11-libs/libXdamage
 	x11-libs/libXfixes
 	x11-libs/libXi
 	x11-libs/libXrandr

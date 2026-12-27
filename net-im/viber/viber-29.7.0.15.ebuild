@@ -18,8 +18,9 @@ RESTRICT="bindist mirror strip"
 
 # Viber бандлит весь свой Qt6 (libQt6*.so.6 в /opt/viber/lib, RUNPATH
 # $ORIGIN:$ORIGIN/lib) — системный Qt не нужен. Ниже только ВНЕШНИЕ NEEDED,
-# снятые readelf со всех 160 ELF deb-пакета viber-27.3.0.2, со слотами/
-# подслотами ::gentoo на 2026-10.
+# снятые readelf со всех ELF deb-пакета viber-29.7.0.15 (Qt 6.11.3
+# бандлится целиком, libthorvg тоже в /opt/viber/lib), со слотами/
+# подслотами ::gentoo на 2026-12.
 # x11-apps/xwininfo + x11-misc/xdotool — для помощника VIBER_START_HIDDEN:
 # без них он молча выходит, и «старт в трее» не работает (так случилось
 # после emerge --depclean). Пакеты крошечные.
@@ -40,10 +41,12 @@ RDEPEND="
 	dev-libs/openssl:=
 	dev-libs/wayland
 	media-libs/alsa-lib
+	media-libs/dav1d
 	media-libs/fontconfig:1.0
 	media-libs/freetype:2
 	media-libs/jbigkit:=
 	media-libs/libjpeg-turbo:=
+	media-libs/libpng
 	media-libs/libpulse
 	media-libs/libva:=
 	media-libs/libvorbis
@@ -65,6 +68,8 @@ RDEPEND="
 	x11-libs/libSM
 	x11-libs/libX11
 	x11-libs/libXext
+	x11-libs/libXcomposite
+	x11-libs/libXdamage
 	x11-libs/libXfixes
 	x11-libs/libXi
 	x11-libs/libXrandr
@@ -109,7 +114,7 @@ src_prepare() {
 			opt/viber/Viber || die "viber-binary-patch.py failed"
 	fi
 
-	# Снять execstack с Qt6WebEngineCore. На 27.3.0.2 GNU_STACK уже RW у
+	# Снять execstack с Qt6WebEngineCore. В 29.7.0.15 GNU_STACK уже RW у
 	# всех ELF, так что это страховка на случай возврата флага upstream;
 	# -f = не падать, если флаг не найден.
 	fix-gnustack -f opt/viber/lib/libQt6WebEngineCore.so.6 >/dev/null || die
@@ -184,7 +189,6 @@ pkg_postinst() {
 		elog "  VIBER_QSG_BACKEND=...  — opengl|vulkan для Qt Quick RHI"
 		elog "  VIBER_SOFTWARE_RENDER=1 — программный рендер Qt Quick (крайняя мера)"
 		elog "  VIBER_EMOJI_FIX=1      — отсев COLRv1-эмодзи через fontconfig"
-		elog "  VIBER_START_HIDDEN=1   — старт свёрнутым в трей (требует USE=tray-toggle)"
 		elog "  VIBER_START_HIDDEN=1   — старт свёрнутым в трей (требует USE=tray-toggle)"
 		elog "USE-флаги по умолчанию: tray-toggle (клик по трей-иконке прячет окно),"
 		elog "notif-ignore (Viber не реагирует на клик по уведомлениям в системном трее)."
